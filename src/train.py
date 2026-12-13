@@ -12,7 +12,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
-
+from xgboost import XGBClassifier
 from sklearn.metrics import roc_auc_score, recall_score, precision_score, f1_score
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -204,3 +204,40 @@ def tune_rf(preprocessor, X_train, y_train, scoring='roc_auc'):
     grid_search.fit(X_train, y_train)
 
     return grid_search
+
+def train_xgb(preprocessor, X_train, y_train, params=None):
+    if params is None:
+        params = {
+            'n_estimators': 200,
+            'max_depth': 3,
+            'learning_rate': 0.1,
+            'min_child_weight': 3,
+            'random_state': 1,
+            'eval_metric': 'auc'
+        }
+
+    model = make_pipeline(
+        preprocessor,
+        XGBClassifier(**params)
+    )
+
+    model.fit(X_train, y_train)
+
+    return model
+
+def tune_xgb(preprocessor, X_train, y_train, scoring='roc_auc'):
+
+    model = make_pipeline(
+        preprocessor,
+        XGBClassifier(
+            random_state=1,
+            eval_metric='auc'
+        )
+    )
+
+    param_grid = {
+        'xgbclassifier__n_estimators': [100, 200, 300],
+        'xgbclassifier__max_depth': [3,4,5,6,7],
+        'xgbclassifier__learning_rate': [0.01, 0.05, 0.1, 0.3],
+        'xgbclassifier__min_child_weight': [1, 3, 5, 10]
+    }
