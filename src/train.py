@@ -1,6 +1,7 @@
 from pathlib import Path
 import pandas as pd
 import numpy as np
+import pickle
 
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
@@ -241,3 +242,38 @@ def tune_xgb(preprocessor, X_train, y_train, scoring='roc_auc'):
         'xgbclassifier__learning_rate': [0.01, 0.05, 0.1, 0.3],
         'xgbclassifier__min_child_weight': [1, 3, 5, 10]
     }
+
+
+def train_final_model(df, best_params, output_file):
+    
+    params = {
+        key.replace('randomforestclassifier__', ''): value
+        for key, value in rf_search.best_params_.items()
+    }
+
+    # train on entire dataset and save the model
+
+    X = df.drop(columns='status')
+    y = (df['status'] == 'default').astype(int)
+
+    preprocessor = build_processor(X)
+
+    # Train final random forest using best params
+    final_model = make_pipeline(
+        preprocessor,
+        RandomForestClassifier(
+            **params,
+            random_state=1,
+            n_jobs=-1
+        )
+    )
+
+    final_model.fit(X, y)
+
+    output_file = Path(output_file)
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(output_file, 'wb') as f_out:
+        pickle.dump(final_model, f_out)
+
+    return final_model
