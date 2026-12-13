@@ -243,12 +243,25 @@ def tune_xgb(preprocessor, X_train, y_train, scoring='roc_auc'):
         'xgbclassifier__min_child_weight': [1, 3, 5, 10]
     }
 
+def save_model(model, output_file):
+    output_file = Path(output_file)
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        with open(output_file, 'wb') as f_out:
+            pickle.dump(model, f_out)
+        print(f'Model saved to {output_file}')
+        return model
+
+    except Exception as e:
+        print(f'Error saving model: {e}')
+        return None
 
 def train_final_model(df, best_params, output_file):
     
     params = {
         key.replace('randomforestclassifier__', ''): value
-        for key, value in rf_search.best_params_.items()
+        for key, value in best_params.items()
     }
 
     # train on entire dataset and save the model
@@ -270,10 +283,8 @@ def train_final_model(df, best_params, output_file):
 
     final_model.fit(X, y)
 
-    output_file = Path(output_file)
-    output_file.parent.mkdir(parents=True, exist_ok=True)
+    saved_model = save_model(final_model,output_file )
+    if saved_model is None:
+        raise RuntimeError('Model could not be saved.')
 
-    with open(output_file, 'wb') as f_out:
-        pickle.dump(final_model, f_out)
-
-    return final_model
+    return saved_model
