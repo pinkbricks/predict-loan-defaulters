@@ -127,3 +127,11 @@ Random forest has the highest recall followed by xgboost. It's F1 score is howev
 | Decision Tree | 0.3 | 0.801 | 0.685 | 0.546 | 0.608 |
 
  I decided to go with random forest because identifying as many defaulters as possible was my priority, and it performed best on recall.
+
+
+### Fairness in credit risk models
+Fairness metrics check whether the model treats different groups of people  equally. A group shouldn't get a worse deal for reasons that aren't their fault.
+
+I started by investigating marital status and found that:
+* 18-25 applicants: Half of them would have repaid their loan but were wrongly flagged as risky. The model however catches most young people who really default (85%), so it's being very cautious with this group, but honest borrowers pay the price.
+* Older applicants (56+): The model catches only about 27% of them, compared with 70% to 85% in the other age groups. This group is small, about 64 people in the test set, so the result rests on very few defaulter
