@@ -4,6 +4,8 @@ import numpy as np
 
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import make_pipeline
@@ -156,7 +158,49 @@ def evaluate_thresholds(model, X_val, y_val, thresholds=None):
     return pd.DataFrame(results)
 
 
+# random forest
+def train_rf(preprocessor, X_train, y_train, params=None):
+    if params is None:
+        params = {'random_state': 1, 'n_jobs': -1}
+
+    model = make_pipeline(
+        preprocessor,
+        RandomForestClassifier(**params)
+    )
+
+    model.fit(X_train, y_train)
+
+    return model
 
 
+def tune_rf(preprocessor, X_train, y_train, scoring='roc_auc'):
+    model = make_pipeline(
+        preprocessor,
+        RandomForestClassifier(random_state=1, n_jobs=-1)
+    )
 
+    param_grid = {
+        'randomforestclassifier__n_estimators': [100, 200, 300],
+        'randomforestclassifier__max_depth': [5, 10, 15],
+        'randomforestclassifier__min_samples_leaf': [1, 3, 5, 10, 50],
+        'randomforestclassifier__max_features': ['sqrt', 'log2']
+    }
 
+    kfold = StratifiedKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=1
+    )
+
+    grid_search = GridSearchCV(
+        estimator=model,
+        param_grid=param_grid,
+        scoring=scoring,
+        cv=kfold,
+        n_jobs=-1,
+        verbose=1
+    )
+
+    grid_search.fit(X_train, y_train)
+
+    return grid_search
